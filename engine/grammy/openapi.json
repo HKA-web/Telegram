@@ -1,0 +1,201 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Telegram Bot Engine API (grammY)",
+    "version": "1.0.0",
+    "description": "HTTP API untuk mengelola sesi bot Telegram (Polling/Webhook) dan mengirim pesan melalui engine Node.js grammY."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3003",
+      "description": "Local Telegram Engine"
+    }
+  ],
+  "tags": [
+    { "name": "Health", "description": "Status engine dan daftar sesi aktif" },
+    { "name": "Session", "description": "Manajemen sesi bot Telegram" },
+    { "name": "Messaging", "description": "Pengiriman pesan teks, gambar, dan dokumen" },
+    { "name": "Webhook", "description": "Endpoint penerima update dari server Telegram" }
+  ],
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Cek status engine & daftar sesi aktif",
+        "responses": {
+          "200": {
+            "description": "Engine berjalan normal"
+          }
+        }
+      }
+    },
+    "/api/session/start": {
+      "post": {
+        "tags": ["Session"],
+        "summary": "Aktifkan sesi bot Telegram",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["session", "token"],
+                "properties": {
+                  "session": { "type": "string", "example": "default" },
+                  "token": { "type": "string", "example": "123456789:ABCdefGHIjklMNOpqrsTUVwxyz" },
+                  "mode": { "type": "string", "enum": ["polling", "webhook"], "default": "polling" },
+                  "publicWebhookUrl": { "type": "string", "example": "https://domain-anda.com/telegram" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Sesi berhasil dijalankan" },
+          "400": { "description": "Token atau parameter tidak valid" }
+        }
+      }
+    },
+    "/api/session/stop": {
+      "post": {
+        "tags": ["Session"],
+        "summary": "Hentikan sesi bot Telegram",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["session"],
+                "properties": {
+                  "session": { "type": "string", "example": "default" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Status penghentian sesi" }
+        }
+      }
+    },
+    "/api/sendText": {
+      "post": {
+        "tags": ["Messaging"],
+        "summary": "Kirim pesan teks (mendukung HTML, MarkdownV2, reply_to, dan inline_keyboard)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["session", "chatId", "text"],
+                "properties": {
+                  "session": { "type": "string", "example": "default" },
+                  "chatId": { "type": "string", "example": "9262814033" },
+                  "text": { "type": "string", "example": "<b>Halo!</b> Ini pesan tes." },
+                  "parse_mode": { "type": "string", "enum": ["HTML", "MarkdownV2", "Markdown"], "example": "HTML" },
+                  "reply_to": { "type": "string", "example": "42" },
+                  "reply_markup": {
+                    "type": "object",
+                    "example": {
+                      "inline_keyboard": [[{ "text": "Setujui", "callback_data": "approve_1" }]]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Pesan berhasil dikirim" },
+          "404": { "description": "Sesi tidak aktif" }
+        }
+      }
+    },
+    "/api/sendImage": {
+      "post": {
+        "tags": ["Messaging"],
+        "summary": "Kirim foto/gambar via URL",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["session", "chatId", "file"],
+                "properties": {
+                  "session": { "type": "string", "example": "default" },
+                  "chatId": { "type": "string", "example": "9262814033" },
+                  "caption": { "type": "string", "example": "Contoh gambar" },
+                  "parse_mode": { "type": "string", "example": "HTML" },
+                  "file": {
+                    "type": "object",
+                    "properties": {
+                      "url": { "type": "string", "example": "https://picsum.photos/500/300.jpg" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Gambar berhasil dikirim" },
+          "404": { "description": "Sesi tidak aktif" }
+        }
+      }
+    },
+    "/api/sendFile": {
+      "post": {
+        "tags": ["Messaging"],
+        "summary": "Kirim file/dokumen via URL",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["session", "chatId", "file"],
+                "properties": {
+                  "session": { "type": "string", "example": "default" },
+                  "chatId": { "type": "string", "example": "9262814033" },
+                  "caption": { "type": "string", "example": "Laporan bulanan" },
+                  "file": {
+                    "type": "object",
+                    "properties": {
+                      "url": { "type": "string", "example": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf" },
+                      "filename": { "type": "string", "example": "Laporan.pdf" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Dokumen berhasil dikirim" },
+          "404": { "description": "Sesi tidak aktif" }
+        }
+      }
+    },
+    "/webhook/{sessionId}": {
+      "post": {
+        "tags": ["Webhook"],
+        "summary": "Penerima Webhook Telegram (khusus mode webhook)",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Update diproses" },
+          "404": { "description": "Webhook sesi tidak aktif" }
+        }
+      }
+    }
+  }
+}

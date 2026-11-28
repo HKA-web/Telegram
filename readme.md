@@ -45,14 +45,9 @@ DATABASES.TELEGRAM:
 
 ## 3. Cara Menjalankan Layanan
 
-Jalankan **3 layanan berikut pada terminal terpisah**:
+Jalankan **layanan berikut pada terminal terpisah**:
 
-### 1. Jalankan Django Server (Port 8008)
-```bash
-python manage.py runserver 8008
-```
-
-### 2. Jalankan Worker Antrean Huey (Inbox & Outbox)
+### 1. Jalankan Worker Antrean Huey (Inbox & Outbox)
 ```bash
 python manage.py runhuey --queue telegram
 ```
@@ -62,13 +57,9 @@ python manage.py runhuey --queue telegram
 > 1. **Antrean & Rate Limiting:** Mengantre pesan masuk (`Inbox`) dan keluar (`Outbox`) secara asynchronous agar server tidak overload saat ratusan pesan masuk/keluar serentak.
 > 2. **Cronjob Otomatis:** Menjalankan pengecekan otomatis setiap 1 menit (`@huey.db_periodic_task`) untuk pesan terjadwal (`scheduled = True`) dan pengiriman ulang pesan gagal (*retry*).
 
-### 3. Jalankan Telegram Engine (Port 3003)
+### 2. Jalankan Telegram Engine (Port 3003)
 ```bash
-# Mode Polling (default untuk development lokal, tanpa butuh HTTPS publik)
 python manage.py runtelegram
-
-# Atau paksa Mode Webhook (untuk production dengan HTTPS publik)
-python manage.py runtelegram --mode webhook
 ```
 
 ---
@@ -85,7 +76,6 @@ python manage.py runtelegram --mode webhook
   - `/telegram/api/inbox/`
   - `/telegram/api/sent/`
   - `/telegram/api/template/`
-- **Telegram HTTP Webhook (dari Engine ke Django):** `http://localhost:8008/telegram/webhook/`
 - **Telegram Engine Health Check:** `http://localhost:3003/api/health`
 
 ---
@@ -336,7 +326,7 @@ Sebelum mengirim pesan, aktifkan sesi bot ke engine Node.js (dapatkan **Bot Toke
 > * Pastikan user penerima sudah pernah mengirim `/start` ke bot Anda.
 > * Ganti `session_id`: `"default"` dengan ID sesi bot pengirim Anda.
 > * Ganti `outbox_for`: `"123456789"` dengan `chat_id` Telegram penerima (bisa ID user pribadi atau ID grup/channel seperti `"-1001234567890"`).
-> * Base URL `http://localhost:8008/telegram/api/` Meyhod `POST`.
+> * Base URL `http://localhost:8008/telegram/api/` Method `POST`.
 
 ---
 

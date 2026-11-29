@@ -261,9 +261,9 @@ INSERT INTO "telegram"."session" (
     "session_id", "session_name", "mode", "status", "premised", "data"
 ) VALUES (
     NOW(), NOW(), FALSE, FALSE, TRUE, '{}'::jsonb,
-    'default', 'Bot Utama Telegram', 'polling', 'STOPPED', TRUE, '{}'::jsonb
+    'default', 'Bot Utama Telegram', 'polling', 'START', TRUE, '{}'::jsonb
 ) ON CONFLICT ("session_id") DO UPDATE
-SET "session_name" = EXCLUDED."session_name", "mode" = EXCLUDED."mode";
+SET "session_name" = EXCLUDED."session_name", "mode" = EXCLUDED."mode", "status" = EXCLUDED."status";
 
 -- 2. Dummy Credential (Bot Token dari @BotFather di skema public)
 INSERT INTO "public"."telegram_credential" (
@@ -307,7 +307,9 @@ ON CONFLICT ("outbox_id") DO NOTHING;
 
 ## 7. Aktivasi Sesi Bot di Engine Node.js
 
-Sebelum mengirim pesan, aktifkan sesi bot ke engine Node.js (dapatkan **Bot Token** terlebih dahulu dari `@BotFather` di Telegram):
+Saat Anda menjalankan `python manage.py runtelegram`, Django **otomatis membaca** seluruh sesi aktif di `"telegram"."session"` (`enable = TRUE`, `is_removed = FALSE`, dan `status` bukan `'STOPPED'` / `'DISCONNECTED'`) beserta tokennya dari `"public"."telegram_credential"`, lalu menyalakan semuanya secara otomatis.
+
+Endpoint di bawah ini hanya bersifat **opsional** jika Anda ingin menyalakan sesi baru secara manual tanpa me-restart `runtelegram`:
 * **Endpoint:** `POST http://localhost:3003/api/session/start`
 * **Content-Type:** `application/json`
 

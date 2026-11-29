@@ -1,4 +1,5 @@
 import logging
+import requests
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
@@ -62,4 +63,36 @@ class Session(Base):
     @property
     def credential(self):
         from telegram.models import Credential
-        return Credential.objects.using('default').filter(session_id=self.session_id).first()
+        return Credential.objects.using(settings.get_db()).filter(
+            session_id=self.session_id,
+            enable=True,
+            is_removed=False,
+        ).first()
+
+    def get_engine_url(self):
+        if not self.premised and self.server:
+            return self.server.rstrip('/')
+        port = getattr(settings, 'PORT', 3003) or 3003
+        return f"http://127.0.0.1:{port}"
+
+    def start(self, default_mode=None):
+        """Start this bot session on the Telegram Node.js engine using its stored credential."""
+        cred = self.credential
+        if not cred or not cred.bot_token:
+            raise ValueError(f"Active credential/bot_token not found for session '{self.session_id}'")
+        url = f"{self.get_engine_url()}/api/session/start"
+        payload = {
+            'session': self.session_id,
+            'token': cred.bot_token,
+            'mode': (self.mode or default_mode or getattr(settings, 'MODE', 'polling') or 'polling').lower(),
+        }
+        resp = requests.post(url, json=payload, timeout=15)
+        resp.raise_for_status()
+        return resp.json()
+
+    def stop(self):
+        """Stop this bot session on the Telegram Node.js engine."""
+        url = f"{self.get_engine_url()}/api/session/stop"
+        resp = requests.post(url, json={'session': self.session_id}, timeout=15)
+        resp.raise_for_status()
+        return resp.json()

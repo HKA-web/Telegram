@@ -1,6 +1,7 @@
 import logging
 from core.apis.datetime import DateTimeModelSerializer
 from library.restframeworkflexfields import FlexFieldsModelSerializer
+from telegram import settings
 from telegram.models import Credential
 
 logger = logging.getLogger(__name__)
@@ -31,11 +32,11 @@ class CredentialSerializer(FlexFieldsModelSerializer, DateTimeModelSerializer):
         }
 
     def create(self, validated_data):
-        using_db = validated_data.pop('using', 'default')
+        using_db = validated_data.pop('using', settings.get_db())
         return Credential.objects.using(using_db).create(**validated_data)
 
     def update(self, instance, validated_data):
-        using_db = validated_data.pop('using', 'default')
+        using_db = validated_data.pop('using', settings.get_db())
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
         instance.save(using=using_db)

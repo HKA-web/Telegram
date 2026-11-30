@@ -18,7 +18,7 @@ services:
       context: ./engine/grammy
       dockerfile: Dockerfile
     image: microservice-telegram-engine:latest
-    container_name: microservice-telegram-engine
+    container_name: microservice-telegram-grammy
     restart: unless-stopped
     environment:
       TELEGRAM_PORT: ${TELEGRAM_PORT:-3003}

@@ -152,8 +152,9 @@ class Outbox(Base):
         except Exception:
             text_content = self.message or ''
 
+        host = getattr(settings, 'HOST', '127.0.0.1') or '127.0.0.1'
         port = getattr(settings, 'PORT', 3003) or 3003
-        base_url = f"http://127.0.0.1:{port}"
+        base_url = f"http://{host}:{port}"
         if self.session and not self.session.premised and self.session.server:
             base_url = self.session.server.rstrip('/')
 

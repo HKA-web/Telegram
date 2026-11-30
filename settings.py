@@ -11,6 +11,7 @@ DEFAULTS = dict(
     SCHEMA=ApplicationConfig.name,
     WEBHOOK_URL=getattr(djangosettings, 'TELEGRAM.WEBHOOK_URL', 'http://127.0.0.1:8008/telegram/webhook/'),
     PUBLIC_WEBHOOK_URL=getattr(djangosettings, 'TELEGRAM.PUBLIC_WEBHOOK_URL', ''),
+    HOST=getattr(djangosettings, 'TELEGRAM.HOST', '127.0.0.1'),
     PORT=getattr(djangosettings, 'TELEGRAM.PORT', 3003),
     MODE=getattr(djangosettings, 'TELEGRAM.MODE', 'polling'),
     OUTBOX=dict(

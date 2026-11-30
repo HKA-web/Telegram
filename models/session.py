@@ -72,8 +72,9 @@ class Session(Base):
     def get_engine_url(self):
         if not self.premised and self.server:
             return self.server.rstrip('/')
+        host = getattr(settings, 'HOST', '127.0.0.1') or '127.0.0.1'
         port = getattr(settings, 'PORT', 3003) or 3003
-        return f"http://127.0.0.1:{port}"
+        return f"http://{host}:{port}"
 
     def start(self, default_mode=None):
         """Start this bot session on the Telegram Node.js engine using its stored credential."""

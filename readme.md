@@ -220,55 +220,62 @@ CREATE INDEX IF NOT EXISTS "telegram_template_session_id_idx" ON "telegram"."tem
 
 ---
 
-## 6. Dummy Data SQL (Data Contoh)
+## 6. Dummy Data via Django REST Framework API
 
-```sql
--- 1. Dummy Session (Sesi Bot Telegram)
-INSERT INTO "telegram"."session" (
-    "created", "modified", "is_removed", "read_only", "enable", "properties",
-    "session_id", "session_name", "mode", "status", "premised", "data"
-) VALUES (
-    NOW(), NOW(), FALSE, FALSE, TRUE, '{}'::jsonb,
-    'default', 'Bot Utama Telegram', 'polling', 'START', TRUE, '{}'::jsonb
-) ON CONFLICT ("session_id") DO UPDATE
-SET "session_name" = EXCLUDED."session_name", "mode" = EXCLUDED."mode", "status" = EXCLUDED."status";
+Semua data contoh (`Session`, `Credential`, `Template`, dan `Outbox`) dapat dibuat langsung melalui endpoint **Django REST Framework** (tanpa raw SQL query).
 
--- 2. Dummy Credential (Bot Token dari @BotFather di skema public)
-INSERT INTO "public"."telegram_credential" (
-    "created", "modified", "is_removed", "read_only", "enable", "properties",
-    "credential_id", "session_id", "bot_token", "status"
-) VALUES (
-    NOW(), NOW(), FALSE, FALSE, TRUE, '{}'::jsonb,
-    'CRED_DEFAULT', 'default', '123456789:ABCdefGHIjklMNOpqrsTUVwxyz', 'ACTIVE'
-) ON CONFLICT ("session_id") DO UPDATE
-SET "bot_token" = EXCLUDED."bot_token";
+* **Base URL:** `http://localhost:8008`
+* **Content-Type:** `application/json`
 
--- 3. Dummy Template (Pesan Template Notifikasi)
-INSERT INTO "telegram"."template" (
-    "created", "modified", "is_removed", "read_only", "enable", "properties",
-    "template_id", "template_name", "template", "status", "session_id"
-) VALUES
-(
-    NOW(), NOW(), FALSE, FALSE, TRUE, '{}'::jsonb,
-    'TPL_SLIP_GAJI', 'Template Notifikasi Slip Gaji',
-    'Halo <b>{{nama}}</b>, slip gaji periode <b>{{periode}}</b> sebesar Rp {{total}} telah terbit.',
-    'ACTIVE', 'default'
-)
-ON CONFLICT ("template_id") DO NOTHING;
+### 6.1. Dummy Session (`POST /telegram/api/session/`)
+```json
+{
+  "session_id": "default",
+  "session_name": "Bot Utama Telegram",
+  "mode": "polling",
+  "status": "published",
+  "premised": true,
+  "server": "telegram-engine",
+  "enable": true,
+  "properties": {},
+  "data": {}
+}
+```
 
--- 4. Dummy Outbox (Contoh Antrean Pesan Keluar)
-INSERT INTO "telegram"."outbox" (
-    "created", "modified", "is_removed", "read_only", "enable", "properties",
-    "outbox_id", "sent_id", "message", "message_type", "outbox_for", "prepare_date", "retry", "scheduled",
-    "is_interactive", "is_answered", "data", "status", "session_id"
-) VALUES (
-    NOW(), NOW(), FALSE, FALSE, TRUE, '{}'::jsonb,
-    'OUTBOX_TG_001', 'SENT_TG_001',
-    'Halo! Ini adalah contoh pesan outbox Telegram.',
-    'text', '123456789', NOW(), 0, FALSE, FALSE, FALSE,
-    '{}'::jsonb, 'QUEUED', 'default'
-)
-ON CONFLICT ("outbox_id") DO NOTHING;
+### 6.2. Dummy Credential (`POST /telegram/api/credential/`)
+`bot_token` dari `@BotFather` (`write_only`, tidak dikembalikan di response):
+```json
+{
+  "credential_id": "CRED_DEFAULT",
+  "session_id": "default",
+  "bot_token": "123456789:ABCdefGHIjklMNOpqrsTUVwxyz",
+  "status": "published",
+  "enable": true
+}
+```
+
+### 6.3. Dummy Template (`POST /telegram/api/template/`)
+```json
+{
+  "template_id": "TPL_SLIP_GAJI",
+  "template_name": "Template Notifikasi Slip Gaji",
+  "template": "Halo <b>{{nama}}</b>, slip gaji periode <b>{{periode}}</b> sebesar Rp {{total}} telah terbit.",
+  "session_id": "default",
+  "status": "published",
+  "enable": true
+}
+```
+
+### 6.4. Dummy Outbox (`POST /telegram/api/outbox/`)
+```json
+{
+  "outbox_id": "OUTBOX_TG_001",
+  "session_id": "default",
+  "outbox_for": "123456789",
+  "message": "Halo! Ini adalah contoh pesan outbox Telegram.",
+  "message_type": "text",
+  "parse_mode": "HTML"
+}
 ```
 
 ---

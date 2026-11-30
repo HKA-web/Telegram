@@ -21,4 +21,5 @@ yarn-error.log*
 # Environment & Logs
 .env
 .env.*
+!.env.docker.example
 *.log

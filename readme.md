@@ -4,63 +4,31 @@ Dokumentasi instalasi, konfigurasi, DDL database, dan panduan pengujian API modu
 
 ---
 
-## 1. Setup Telegram Engine (Node.js)
+## 1. Setup & Instalasi 1-Klik (Docker)
 
-Masuk ke direktori engine Telegram dan install paket dependencies:
+Pastikan **core microservice** (`../docker.sh`) sudah berjalan, dan `DATABASES.TELEGRAM` serta `telegram` pada `INSTALLED_MODULE` sudah terkonfigurasi di `../microservice.docker.yaml`.
+
 ```bash
-cd telegram/engine/grammy
-npm install
-cd ../../..
+cd telegram
+chmod +x docker.sh
+./docker.sh
 ```
 
----
+Script `docker.sh` akan otomatis:
+1. Memvalidasi network `microservice_net` dan image `microservice-core:latest`.
+2. Membuat `telegram/.env` (default `TELEGRAM_MODE=polling`).
+3. Memvalidasi koneksi `DATABASES.TELEGRAM` di `../microservice.docker.yaml` dan menjalankan [schema.sql](schema.sql).
+4. Build `telegram-engine` (`node:20-alpine` + grammY), menyalakan `telegram-engine` (port `3003`) dan `worker-telegram` (auto-start sesi aktif dari DB + Huey `--queue telegram`).
 
-## 2. Konfigurasi `microservice.yaml`
-
-Pastikan `telegram` sudah ditambahkan ke `INSTALLED_MODULE`, serta konfigurasi `TELEGRAM.*` dan `DATABASES.TELEGRAM` sudah sesuai (lihat contoh di `microservice.example.yaml`):
-
-```yaml
-INSTALLED_MODULE:
-  - core
-  - whatsapp
-  - telegram
-
-TELEGRAM.PORT: 3003
-TELEGRAM.WEBHOOK_URL: ws://127.0.0.1:8008/ws/telegram/webhook/
-
-DATABASES.TELEGRAM:
-    ENGINE: django.db.backends.postgresql
-    HOST: localhost
-    NAME: {nama-database-telegram}
-    USER: postgres
-    PASSWORD: {password-database-telegram}
-    PORT: 5432
-    MIGRATE: false
-    ATOMIC_REQUESTS: false
-    CONN_HEALTH_CHECKS: true
-    VERSION_CHECK: false
-```
-
----
-
-## 3. Cara Menjalankan Layanan
-
-Jalankan **layanan berikut pada terminal terpisah**:
-
-### 1. Jalankan Worker Antrean Huey (Inbox & Outbox)
-```bash
-python manage.py runhuey --queue telegram
-```
-
-> [!IMPORTANT]
-> **Peran Krusial Worker Huey:**
-> 1. **Antrean & Rate Limiting:** Mengantre pesan masuk (`Inbox`) dan keluar (`Outbox`) secara asynchronous agar server tidak overload saat ratusan pesan masuk/keluar serentak.
-> 2. **Cronjob Otomatis:** Menjalankan pengecekan otomatis setiap 1 menit (`@huey.db_periodic_task`) untuk pesan terjadwal (`scheduled = True`) dan pengiriman ulang pesan gagal (*retry*).
-
-### 2. Jalankan Telegram Engine (Port 3003)
-```bash
-python manage.py runtelegram
-```
+### Perintah Pengelolaan
+| Perintah | Fungsi |
+| :--- | :--- |
+| `./docker.sh` | Instalasi 1-klik (awal) atau start container (`up`) |
+| `./docker.sh status` | Cek status container `telegram-engine` & `worker-telegram` |
+| `./docker.sh logs [service]` | Lihat log secara live |
+| `./docker.sh init-db` | Jalankan ulang validasi `DATABASES.TELEGRAM` & `schema.sql` |
+| `./docker.sh up` / `down` / `restart` | Start, stop, atau restart modul telegram |
+| `./docker.sh update` | Rebuild `telegram-engine` & restart service |
 
 ---
 

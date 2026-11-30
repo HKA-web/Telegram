@@ -84,11 +84,29 @@ class Command(BaseCommand):
             default=False,
             help='Jangan otomatis menyalakan sesi aktif dari tabel telegram.session saat startup',
         )
+        parser.add_argument(
+            '--autoload-only',
+            action='store_true',
+            default=False,
+            help='Hanya tunggu engine healthy lalu muat sesi aktif dari DB (untuk Docker worker)',
+        )
 
     def handle(self, *args, **kwargs):
         mode = (kwargs.get('mode') or settings.MODE or 'polling').lower()
         no_autoload = bool(kwargs.get('no_autoload', False))
+        autoload_only = bool(kwargs.get('autoload_only', False))
         self.stdout.write(f'{os.linesep}>> {self.help} (Mode: {mode}) <<{os.linesep}{os.linesep}')
+
+        host = getattr(settings, 'HOST', '127.0.0.1') or '127.0.0.1'
+        base_url = f"http://{host}:{settings.PORT}"
+
+        if autoload_only:
+            if wait_for_engine(base_url, timeout=30):
+                count = start_db_sessions(default_mode=mode, stdout=self.stdout)
+                self.stdout.write(f'Auto-start selesai: {count} sesi aktif dimuat dari database.')
+            else:
+                self.stdout.write(f'Engine ({base_url}) tidak merespons /api/health tepat waktu; auto-start dilewati.')
+            return
 
         merged_settings = {}
         for key in dir(settings):
@@ -122,7 +140,6 @@ class Command(BaseCommand):
 
         try:
             if not no_autoload:
-                base_url = f"http://127.0.0.1:{settings.PORT}"
                 if wait_for_engine(base_url):
                     count = start_db_sessions(default_mode=mode, stdout=self.stdout)
                     self.stdout.write(f'Auto-start selesai: {count} sesi aktif dimuat dari database.')

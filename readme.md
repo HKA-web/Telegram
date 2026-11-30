@@ -431,3 +431,25 @@ Menggunakan template Django yang telah didaftarkan di tabel `telegram.template`:
   "properties": {}
 }
 ```
+
+
+---
+
+## Troubleshooting Telegram Module
+
+1. **Log `microservice-telegram-grammy` error `[SESSION START ERROR] Call to 'getMe' failed! (401: Unauthorized)`**
+   - `bot_token` di `public.telegram_credential` belum valid atau bukan token dari `@BotFather`. Update token via `PATCH /telegram/api/credential/<credential_id>/`, lalu restart `worker-telegram`.
+
+2. **Outbox tersangkut dengan error `HTTPConnectionPool(host='127.0.0.1', port=3003): Connection refused`**
+   - Pastikan di `microservice.docker.yaml` (folder root) konfigurasi `TELEGRAM` menggunakan format **nested YAML** (bukan `TELEGRAM.HOST`):
+     ```yaml
+     TELEGRAM:
+       HOST: telegram-engine
+       PORT: 3003
+       WEBHOOK_URL: ws://microservice-web:8008/ws/telegram/webhook/
+     ```
+   - Setelah disimpan, jalankan `./docker.sh restart worker-telegram` di folder `telegram/`.
+
+3. **Outbox gagal dengan error `{"error": "Session 'default' not active", "success": false}`**
+   - Terjadi jika container `microservice-telegram-grammy` baru restart sehingga sesi di memori kosong, sementara `worker-telegram` belum restart untuk menjalankan `runtelegram --autoload-only`.
+   - Solusi: jalankan `./docker.sh restart worker-telegram` di folder `telegram/` dan pastikan log `microservice-telegram-grammy` menampilkan `[SESSION STARTED] <session_id> ... in POLLING mode`.
